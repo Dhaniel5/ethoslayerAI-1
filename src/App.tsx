@@ -28,8 +28,13 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import MobileTabBar from "./components/MobileTabBar";
 import NativeBootstrap from "./components/NativeBootstrap";
 import SolanaWalletProvider from "./providers/SolanaWalletProvider";
+import { lazy, Suspense } from "react";
+import { INAPP_WALLET_ENABLED } from "@/lib/solanaConfig";
 
 const queryClient = new QueryClient();
+
+// Privy is large, so it is only downloaded when the in-app wallet feature is switched on.
+const InAppWalletHost = INAPP_WALLET_ENABLED ? lazy(() => import("./providers/InAppWalletHost")) : null;
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -39,6 +44,11 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <NativeBootstrap />
+          {InAppWalletHost && (
+            <Suspense fallback={null}>
+              <InAppWalletHost />
+            </Suspense>
+          )}
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/analyze" element={<ProtectedRoute><Analyze /></ProtectedRoute>} />

@@ -4,8 +4,9 @@ import { motion } from "framer-motion";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
-import { ArrowLeft, Wallet, ExternalLink, Copy, LogOut, Smartphone, MoreHorizontal } from "lucide-react";
-import { explorerAddrUrl } from "@/lib/solanaConfig";
+import { ArrowLeft, Wallet, ExternalLink, Copy, LogOut, Smartphone, MoreHorizontal, Mail } from "lucide-react";
+import { explorerAddrUrl, INAPP_WALLET_ENABLED } from "@/lib/solanaConfig";
+import { EMAIL_WALLET_NAME } from "@/lib/inAppWallet";
 import { useToast } from "@/hooks/use-toast";
 import { isNative } from "@/lib/native";
 import { shortPubkey } from "@/components/WalletConnectButton";
@@ -88,6 +89,17 @@ export default function WalletConnect() {
             </div>
           </div>
 
+          {wallet?.adapter.name === EMAIL_WALLET_NAME && (
+            <div className="glass-card p-4 text-xs text-muted-foreground space-y-2">
+              <p className="text-foreground font-medium">This is your email wallet</p>
+              <p>It starts empty. To use escrow it needs a little SOL for network fees and some AUDD. On devnet you can get test SOL from the faucet, then send both to the address above.</p>
+              <a className="text-primary inline-flex items-center gap-1" href="https://faucet.solana.com" target="_blank" rel="noreferrer">
+                Get devnet SOL <ExternalLink className="h-3 w-3" />
+              </a>
+              <p>You can always sign back in with the same email to reach this wallet again.</p>
+            </div>
+          )}
+
           <div className="glass-card overflow-hidden">
             <SettingsRow
               icon={Copy}
@@ -111,9 +123,32 @@ export default function WalletConnect() {
         </button>
         <h1 className="font-display text-lg font-bold text-foreground">Connect Wallet</h1>
       </div>
-      <p className="px-5 text-sm text-muted-foreground pb-5">Choose your preferred wallet to continue.</p>
+      <p className="px-5 text-sm text-muted-foreground pb-5">
+        {INAPP_WALLET_ENABLED ? "Create a wallet with your email, or connect one you already have." : "Choose your preferred wallet to continue."}
+      </p>
 
       <div className="px-5 space-y-3">
+        {INAPP_WALLET_ENABLED && (
+          <>
+            <motion.button
+              type="button"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              disabled={connecting}
+              onClick={() => connectNamed(EMAIL_WALLET_NAME)}
+              className="w-full glass-card p-4 flex items-center gap-3 text-left active:scale-[0.98] transition-transform disabled:opacity-60 border border-primary/40"
+            >
+              <div className="h-10 w-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                <Mail className="h-4.5 w-4.5 text-primary" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground">Create a wallet</p>
+                <p className="text-xs text-muted-foreground">No wallet app needed. Sign in with your email.</p>
+              </div>
+            </motion.button>
+            <p className="px-1 pt-2 text-xs text-muted-foreground">Or connect a wallet you already have</p>
+          </>
+        )}
         {options.map((o, i) => (
           <motion.button
             key={o.name}

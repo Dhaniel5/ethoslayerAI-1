@@ -9,7 +9,8 @@ import {
   createDefaultWalletNotFoundHandler,
 } from "@solana-mobile/wallet-adapter-mobile";
 import { WalletAdapterNetwork } from "@solana/wallet-adapter-base";
-import { SOLANA_CLUSTER, SOLANA_RPC_URL } from "@/lib/solanaConfig";
+import { INAPP_WALLET_ENABLED, SOLANA_CLUSTER, SOLANA_RPC_URL } from "@/lib/solanaConfig";
+import { PrivyEmbeddedWalletAdapter } from "@/lib/PrivyEmbeddedWalletAdapter";
 import { createPhantomDeeplinkAdapter, createSolflareDeeplinkAdapter, PUBLIC_APP_URL } from "@/lib/deeplinkWallet";
 import { isNative } from "@/lib/native";
 import "@solana/wallet-adapter-react-ui/styles.css";
@@ -31,13 +32,18 @@ export default function SolanaWalletProvider({ children }: { children: ReactNode
     // reach a wallet. Phantom/Solflare's own app-to-app deeplink Connect
     // protocol is the one path that does — see src/lib/deeplinkWallet.ts.
     if (isNative()) {
-      return [createPhantomDeeplinkAdapter(cluster), createSolflareDeeplinkAdapter(cluster)];
+      return [
+        createPhantomDeeplinkAdapter(cluster),
+        createSolflareDeeplinkAdapter(cluster),
+        ...(INAPP_WALLET_ENABLED ? [new PrivyEmbeddedWalletAdapter()] : []),
+      ];
     }
     return [
       // Keep the legacy adapter registered as a reliable mobile fallback. Inside
       // Phantom it is automatically replaced by Phantom's Wallet Standard adapter.
       new PhantomWalletAdapter(),
       new SolflareWalletAdapter({ network }),
+      ...(INAPP_WALLET_ENABLED ? [new PrivyEmbeddedWalletAdapter()] : []),
       ...(isAndroid
         ? [
             new SolanaMobileWalletAdapter({

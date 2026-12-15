@@ -50,6 +50,12 @@ export const ESCROW_PROGRAM_ID = tryPublicKey(ESCROW_PROGRAM_ID_STRING);
  * Escrows already created keep working in the mode they were created in.
  */
 export const ONCHAIN_ESCROW_ENABLED: boolean = import.meta.env.VITE_ONCHAIN_ESCROW === "true";
+
+// ---- In-app ("create a wallet") email wallet, powered by Privy ----
+// Off by default. VITE_INAPP_WALLET="true" adds a "Create a wallet" option next to "Connect a wallet".
+// The Privy App ID is a public identifier (not a secret); never put an app SECRET in this app.
+export const INAPP_WALLET_ENABLED: boolean = import.meta.env.VITE_INAPP_WALLET === "true";
+export const PRIVY_APP_ID: string = import.meta.env.VITE_PRIVY_APP_ID || "cmwr941ne00kr0gicig7ui95i";
 export const ESCROW_VAULT = tryPublicKey(ESCROW_VAULT_ADDRESS);
 
 export function explorerTxUrl(signature: string): string {
