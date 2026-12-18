@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
-import { Wallet, LogOut, Copy, ExternalLink, Smartphone } from "lucide-react";
+import { Wallet, LogOut, Copy, ExternalLink, Smartphone, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
   DropdownMenuSeparator, DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
-import { explorerAddrUrl } from "@/lib/solanaConfig";
+import { explorerAddrUrl, INAPP_WALLET_ENABLED } from "@/lib/solanaConfig";
+import { EMAIL_WALLET_NAME } from "@/lib/inAppWallet";
 import { useToast } from "@/hooks/use-toast";
 import { isNative } from "@/lib/native";
 import { PUBLIC_APP_URL } from "@/lib/deeplinkWallet";
@@ -176,6 +177,15 @@ export default function WalletConnectButton({ size = "sm", variant = "outline" }
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64 bg-popover z-50">
+          {INAPP_WALLET_ENABLED && (
+            <>
+              <DropdownMenuItem className="gap-2 cursor-pointer" onSelect={() => connectNamed(EMAIL_WALLET_NAME)}>
+                <Mail className="h-3.5 w-3.5" />
+                <span className="flex-1">Create a wallet (email)</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          )}
           <DropdownMenuLabel className="text-xs text-muted-foreground">
             Choose a wallet
           </DropdownMenuLabel>
