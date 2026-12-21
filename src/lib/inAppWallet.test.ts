@@ -66,8 +66,8 @@ describe("applySignedBytes (what we accept back from a wallet)", () => {
 
 describe("waitForBridge", () => {
   const stub = (over: Partial<InAppBridge>): InAppBridge => ({
-    ready: false, address: null, loginError: null,
-    login: () => undefined, logout: async () => undefined, signBytes: async (b) => b, ...over,
+    ready: false, authenticated: false, address: null, loginError: null,
+    login: () => undefined, logout: async () => undefined, createWallet: async () => undefined, signBytes: async (b) => b, ...over,
   });
 
   it("resolves as soon as the bridge becomes ready", async () => {

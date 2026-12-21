@@ -12,7 +12,7 @@ import {
   type WalletName,
 } from "@solana/wallet-adapter-base";
 import { PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
-import { EMAIL_WALLET_NAME, applySignedBytes, getInAppBridge, subscribeInAppBridge, waitForBridge } from "./inAppWallet";
+import { EMAIL_WALLET_NAME, applySignedBytes, getInAppBridge, subscribeInAppBridge, waitForBridge, walletTiming } from "./inAppWallet";
 
 // Simple envelope icon (inline so there is nothing to fetch).
 const ICON =
@@ -41,8 +41,11 @@ export class PrivyEmbeddedWalletAdapter extends BaseSignerWalletAdapter {
 
   /** Called on app start for a previously used wallet: only reconnect silently, never pop a sign-in screen. */
   async autoConnect(): Promise<void> {
-    const b = await waitForBridge((x) => (x?.ready ? x : null), 8000, "not ready").catch(() => null);
-    if (!b?.address) throw new WalletConnectionError("Not signed in");
+    const b = await waitForBridge((x) => (x?.ready ? x : null), walletTiming.autoReady, "not ready").catch(() => null);
+    if (!b?.authenticated) throw new WalletConnectionError("Not signed in");
+    // Signed in: give the wallet list time to load before deciding there is no wallet.
+    const withWallet = await waitForBridge((x) => (x?.address ? x : null), walletTiming.autoWallet, "no wallet").catch(() => null);
+    if (!withWallet) throw new WalletConnectionError("Wallet not loaded");
     await this.connect();
   }
 
@@ -52,20 +55,33 @@ export class PrivyEmbeddedWalletAdapter extends BaseSignerWalletAdapter {
     try {
       const b = await waitForBridge(
         (x) => (x?.ready ? x : null),
-        20_000,
+        walletTiming.ready,
         "The wallet service didn't load. Check your connection and try again.",
       );
-      if (!b.address) {
-        b.login(); // opens Privy's email sign-in; a wallet is created for new users automatically
+      if (!b.authenticated) {
+        // Signed out: open Privy's email sign-in (a wallet is created for new users automatically).
+        b.login();
         await waitForBridge(
           (x) => {
             if (x?.address) return x;
             if (x?.loginError) throw new Error(x.loginError);
             return null;
           },
-          10 * 60_000,
+          walletTiming.login,
           "Sign-in took too long. Please try again.",
         );
+      } else if (!b.address) {
+        // Already signed in but the wallet isn't visible yet. NEVER start a second sign-in here (that
+        // re-runs the security check and can fail); wait for the wallet, and create one only if none appears.
+        const loaded = await waitForBridge((x) => (x?.address ? x : null), walletTiming.walletLoad, "no wallet yet").catch(() => null);
+        if (!loaded) {
+          await b.createWallet().catch(() => undefined); // an "already has a wallet" error is fine: it just means it loaded late
+          await waitForBridge(
+            (x) => (x?.address ? x : null),
+            walletTiming.walletCreate,
+            "You're signed in, but your wallet didn't load. Close and reopen the app, then try again.",
+          );
+        }
       }
       const address = getInAppBridge()?.address;
       if (!address) throw new Error("Signed in, but no wallet was created. Please try again.");

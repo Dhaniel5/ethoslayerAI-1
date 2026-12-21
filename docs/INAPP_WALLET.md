@@ -57,3 +57,17 @@ Report each failure with a screenshot and the on-screen error text.
 - Versioned transactions are not supported by the email wallet adapter (legacy only, which the app uses).
 - Pinned versions: `@privy-io/react-auth` 3.51.4, `@solana/kit` 8.6.0, `@solana-program/memo` 0.16.0,
   `@stripe/stripe-js` 1.54.2 (a peer of a Stripe package Privy bundles). Each was at least two weeks old when chosen.
+
+## Troubleshooting: logged out after reopening / "captcha failed"
+Seen on the first phone test: after leaving and reopening the app the wallet showed as disconnected, and
+signing in again failed with a captcha error.
+- **Cause found in our code (fixed):** on reopening, Privy can be signed in while the wallet list is still
+  loading. The app treated "no wallet address yet" as "signed out" and started a SECOND sign-in, which re-runs
+  Privy's security check. Now the app tells the two apart, waits for the wallet, and only creates one if none
+  appears. Tests reproduce the scenario (`PrivyEmbeddedWalletAdapter.test.ts`).
+- **Still possible (not yet checked):** Privy's own login security check can reject a sign-in (error
+  `captcha_failure`). Privy dashboard -> App settings -> Basics -> **Advanced** tab -> CAPTCHA. Look at the
+  provider and the risk-tolerance setting; a stricter setting can block repeated sign-ins from a phone.
+- **To see what is really happening:** phone connected by USB, Chrome on the laptop at
+  `chrome://inspect/#devices` -> inspect EthosLayer -> **Console**, plus **Application -> Local Storage**
+  (look for keys starting with `privy:` after signing in, and again after reopening the app).

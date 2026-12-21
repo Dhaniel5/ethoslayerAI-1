@@ -16,15 +16,29 @@ export const EMAIL_WALLET_NAME = "Email Wallet";
 export interface InAppBridge {
   /** Privy has finished loading and restored any saved session. */
   ready: boolean;
-  /** The signed-in user's Solana wallet address, or null if signed out / no wallet yet. */
+  /** True when Privy has a signed-in user (their wallet list may still be loading). */
+  authenticated: boolean;
+  /** The signed-in user's Solana wallet address, or null if signed out / wallet not loaded or created yet. */
   address: string | null;
   /** Set when the sign-in pop-up was closed or failed; cleared by the next login(). */
   loginError: string | null;
   login: () => void;
   logout: () => Promise<void>;
+  /** Creates the user's Solana wallet if a signed-in user somehow has none. */
+  createWallet: () => Promise<void>;
   /** Signs a serialized transaction and returns what the wallet returned (see applySignedBytes). */
   signBytes: (transaction: Uint8Array) => Promise<Uint8Array>;
 }
+
+/** How long each step may take, in milliseconds. A variable so tests can shorten them. */
+export const walletTiming = {
+  ready: 20_000, // wait for Privy to load and restore a saved session
+  walletLoad: 8_000, // signed in, waiting for the wallet list to appear
+  walletCreate: 20_000, // after asking Privy to create a missing wallet
+  login: 10 * 60_000, // the user typing their email and code
+  autoReady: 20_000, // silent reconnect at app start
+  autoWallet: 12_000,
+};
 
 let bridge: InAppBridge | null = null;
 const listeners = new Set<() => void>();

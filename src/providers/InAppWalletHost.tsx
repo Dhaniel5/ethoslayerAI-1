@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from "react";
 import { PrivyProvider, useLogin, usePrivy } from "@privy-io/react-auth";
-import { useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
+import { useCreateWallet, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { PRIVY_APP_ID } from "@/lib/solanaConfig";
 import { setInAppBridge } from "@/lib/inAppWallet";
 
@@ -16,9 +16,19 @@ function Bridge() {
   const { ready, authenticated, logout } = usePrivy();
   const { wallets } = useWallets();
   const { signTransaction } = useSignTransaction();
+  const { createWallet } = useCreateWallet();
   const [loginError, setLoginError] = useState<string | null>(null);
   const { login } = useLogin({
-    onError: (error) => setLoginError(error === "exited_auth_flow" ? "Sign-in was cancelled." : `Sign-in failed (${String(error)}).`),
+    onError: (error) => {
+      const code = String(error);
+      setLoginError(
+        code === "exited_auth_flow"
+          ? "Sign-in was cancelled."
+          : code.startsWith("captcha")
+            ? "The sign-in security check (captcha) failed. Wait a minute and try again. If it keeps failing, the captcha setting in the Privy dashboard may be too strict for this phone."
+            : `Sign-in failed (${code}).`,
+      );
+    },
   });
 
   const wallet = authenticated ? wallets[0] : undefined;
@@ -27,6 +37,7 @@ function Bridge() {
   useEffect(() => {
     setInAppBridge({
       ready,
+      authenticated,
       address,
       loginError,
       login: () => {
@@ -36,13 +47,16 @@ function Bridge() {
       logout: async () => {
         await logout();
       },
+      createWallet: async () => {
+        await createWallet();
+      },
       signBytes: async (transaction) => {
         if (!wallet) throw new Error("No wallet is available to sign with.");
         const out = await signTransaction({ transaction, wallet, options: { uiOptions: { showWalletUIs: false } } });
         return out.signedTransaction;
       },
     });
-  }, [ready, address, loginError, login, logout, wallet, signTransaction]);
+  }, [ready, authenticated, address, loginError, login, logout, createWallet, wallet, signTransaction]);
 
   useEffect(() => () => setInAppBridge(null), []);
   return null;
