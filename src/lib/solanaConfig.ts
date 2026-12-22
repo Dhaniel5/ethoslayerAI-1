@@ -54,6 +54,9 @@ export const ONCHAIN_ESCROW_ENABLED: boolean = import.meta.env.VITE_ONCHAIN_ESCR
 // ---- In-app ("create a wallet") email wallet, powered by Privy ----
 // Off by default. VITE_INAPP_WALLET="true" adds a "Create a wallet" option next to "Connect a wallet".
 // The Privy App ID is a public identifier (not a secret); never put an app SECRET in this app.
+// Wallet portfolio card (tokens, balances, dollar values). On by default; VITE_PORTFOLIO="false" hides it.
+export const PORTFOLIO_ENABLED: boolean = import.meta.env.VITE_PORTFOLIO !== "false";
+
 export const INAPP_WALLET_ENABLED: boolean = import.meta.env.VITE_INAPP_WALLET === "true";
 export const PRIVY_APP_ID: string = import.meta.env.VITE_PRIVY_APP_ID || "cmwr941ne00kr0gicig7ui95i";
 export const ESCROW_VAULT = tryPublicKey(ESCROW_VAULT_ADDRESS);

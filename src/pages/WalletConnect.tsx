@@ -5,7 +5,8 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
 import { ArrowLeft, Wallet, ExternalLink, Copy, LogOut, Smartphone, MoreHorizontal, Mail } from "lucide-react";
-import { explorerAddrUrl, INAPP_WALLET_ENABLED } from "@/lib/solanaConfig";
+import { explorerAddrUrl, INAPP_WALLET_ENABLED, PORTFOLIO_ENABLED } from "@/lib/solanaConfig";
+import PortfolioCard from "@/components/wallet/PortfolioCard";
 import { EMAIL_WALLET_NAME } from "@/lib/inAppWallet";
 import { useToast } from "@/hooks/use-toast";
 import { isNative } from "@/lib/native";
@@ -88,6 +89,8 @@ export default function WalletConnect() {
               </div>
             </div>
           </div>
+
+          {PORTFOLIO_ENABLED && <PortfolioCard />}
 
           {wallet?.adapter.name === EMAIL_WALLET_NAME && (
             <div className="glass-card p-4 text-xs text-muted-foreground space-y-2">
