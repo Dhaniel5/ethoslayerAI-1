@@ -109,7 +109,11 @@ export function parseAssetsResponse(result: DasResult, network: Network): Portfo
   return finish(network, { amount: solAmount, priceUsd: solPrice, valueUsd: solValue }, tokens, "helius");
 }
 
-function finish(network: Network, sol: Portfolio["sol"], tokens: TokenHolding[], source: Portfolio["source"]): Portfolio {
+function finish(network: Network, solIn: Portfolio["sol"], tokensIn: TokenHolding[], source: Portfolio["source"]): Portfolio {
+  // Test networks have no market. Helius can still attach a MAINNET price to devnet SOL, so on devnet we
+  // discard every price and show balances only.
+  const sol = network === "devnet" ? { amount: solIn.amount } : solIn;
+  const tokens = network === "devnet" ? tokensIn.map((t) => ({ ...t, priceUsd: undefined, valueUsd: undefined })) : tokensIn;
   const priced = tokens.filter((t) => t.valueUsd !== undefined).sort((a, b) => b.valueUsd! - a.valueUsd!);
   const unpriced = tokens.filter((t) => t.valueUsd === undefined).sort((a, b) => b.amount - a.amount);
   const totalUsd = (sol.valueUsd ?? 0) + priced.reduce((s, t) => s + (t.valueUsd ?? 0), 0);

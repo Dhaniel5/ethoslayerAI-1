@@ -61,6 +61,18 @@ describe("parseAssetsResponse", () => {
   });
 });
 
+describe("devnet never shows dollar values (seen on a real phone: devnet SOL was priced)", () => {
+  it("discards prices even when the service sends them", () => {
+    const p = parseAssetsResponse(das, "devnet");
+    expect(p.sol).toEqual({ amount: 2 }); // the 150 USD/SOL price and 300 USD value are gone
+    expect(p.tokens.every((t) => t.valueUsd === undefined && t.priceUsd === undefined)).toBe(true);
+    expect(p.totalUsd).toBe(0);
+    expect(p.pricedCount).toBe(0);
+    expect(p.unpricedCount).toBe(3); // USDC, BONK and the junk token are all just balances now
+    expect(p.tokens.find((t) => t.mint === USDC)?.amount).toBe(100); // balances are kept
+  });
+});
+
 describe("parseRpcBalances (fallback: balances only)", () => {
   const acct = (mint: string, ui: number) => ({ account: { data: { parsed: { info: { mint, tokenAmount: { uiAmount: ui, decimals: 6 } } } } } });
   it("labels mainnet USDC and values it at $1, and merges duplicate accounts", () => {

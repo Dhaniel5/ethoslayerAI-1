@@ -39,7 +39,8 @@ export default function PortfolioCard() {
   const owner = publicKey?.toBase58() ?? null;
   const [network, setNetwork] = useState<Network>(SOLANA_CLUSTER === "mainnet-beta" ? "mainnet-beta" : "devnet");
   const [showOthers, setShowOthers] = useState(false);
-  const { data, loading, error, refresh } = useWalletPortfolio(owner, network);
+  const { data: latest, loading, error, refresh } = useWalletPortfolio(owner, network);
+  const data = latest && latest.network === network ? latest : null; // never show the other network's numbers
   if (!owner) return null;
 
   const priced = data?.tokens.filter((t) => t.valueUsd !== undefined) ?? [];
@@ -114,7 +115,9 @@ export default function PortfolioCard() {
       {data?.source === "rpc" && isMainnet && (
         <p className="text-xs text-amber-400">Prices and token names need the Helius connection, which isn't available here, so only balances are shown.</p>
       )}
-      <p className="text-[11px] text-muted-foreground">Prices can be up to 10 minutes old. Your escrows run on {SOLANA_CLUSTER === "mainnet-beta" ? "mainnet" : SOLANA_CLUSTER}.</p>
+      <p className="text-[11px] text-muted-foreground">
+        Showing {isMainnet ? "mainnet" : "devnet"}{data ? ` · source: ${data.source === "helius" ? "Helius" : "basic RPC"}` : ""}. Prices can be up to 10 minutes old. Your escrows run on {SOLANA_CLUSTER === "mainnet-beta" ? "mainnet" : SOLANA_CLUSTER}.
+      </p>
     </div>
   );
 }
